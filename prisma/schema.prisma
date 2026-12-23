@@ -1,0 +1,97 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum Role {
+  OWNER
+  ADMIN
+}
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(OWNER)
+  verifiedAt   DateTime?
+  phone        String?
+  suspendedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+  tokens       Token[]
+  vehicles     Vehicle[]
+}
+model Session {
+  id        String   @id // SHA-256 of the cookie value
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+model Token {
+  id        String   @id // SHA-256 of the emailed value
+  userId    String
+  type      String // "verify" | "reset"
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+}
+enum VehicleType {
+  CAR
+  MOTORCYCLE
+  SCOOTER
+  BICYCLE
+  VAN
+  TRUCK
+}
+model Vehicle {
+  id           String      @id @default(cuid())
+  userId       String
+  type         VehicleType
+  nickname     String
+  manufacturer String
+  model        String
+  colour       String
+  registration String?
+  qrToken      String      @unique @default(dbgenerated("replace((gen_random_uuid())::text, '-'::text, ''::text)"))
+  qrActive     Boolean     @default(true)
+  showModel    Boolean     @default(true)
+  conversations Conversation[]
+  createdAt    DateTime    @default(now())
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+model Conversation {
+  id          String    @id @default(cuid())
+  vehicleId   String
+  visitorHash String    @unique
+  reason      Int
+  unread      Boolean   @default(true)
+  blocked     Boolean   @default(false)
+  updatedAt   DateTime  @updatedAt
+  vehicle     Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  messages    Message[]
+  reports     Report[]
+}
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  fromOwner      Boolean
+  body           String
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+}
+model Report {
+  id             String       @id @default(cuid())
+  conversationId String
+  by             String // "owner" | "visitor"
+  resolvedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  @@unique([conversationId, by])
+}

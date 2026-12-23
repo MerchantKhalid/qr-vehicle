@@ -1,0 +1,1 @@
+ALTER TABLE "Vehicle" ADD COLUMN "showModel" BOOLEAN NOT NULL DEFAULT true;

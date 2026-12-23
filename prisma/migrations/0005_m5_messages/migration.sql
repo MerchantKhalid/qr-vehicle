@@ -1,0 +1,3 @@
+CREATE TABLE "Conversation" ("id" TEXT PRIMARY KEY, "vehicleId" TEXT NOT NULL REFERENCES "Vehicle"("id") ON DELETE CASCADE ON UPDATE CASCADE, "visitorHash" TEXT NOT NULL, "reason" INTEGER NOT NULL, "unread" BOOLEAN NOT NULL DEFAULT true, "blocked" BOOLEAN NOT NULL DEFAULT false, "updatedAt" TIMESTAMP(3) NOT NULL);
+CREATE UNIQUE INDEX "Conversation_visitorHash_key" ON "Conversation"("visitorHash");
+CREATE TABLE "Message" ("id" TEXT PRIMARY KEY, "conversationId" TEXT NOT NULL REFERENCES "Conversation"("id") ON DELETE CASCADE ON UPDATE CASCADE, "fromOwner" BOOLEAN NOT NULL, "body" TEXT NOT NULL, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);

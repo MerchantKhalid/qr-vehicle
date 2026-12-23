@@ -1,0 +1,16 @@
+@import url("https://fonts.googleapis.com/css2?family=Overpass:wght@400;700&display=swap");
+@import "tailwindcss";
+body { background:#eef1f3; color:#17222d; font-family:Overpass,system-ui,sans-serif; }
+header { display:flex; gap:1rem; padding:1rem; justify-content:flex-end; flex-wrap:wrap; }
+header button { padding:0 .4rem; text-decoration:underline; }
+main { max-width:26rem; margin:2rem auto; padding:0 1rem; }
+.plate { display:block; background:#fff; border:2px solid #17222d; border-left:1.25rem solid #1447a6; border-radius:.6rem; }
+.body { display:grid; gap:1rem; padding:1.5rem; }
+h1 { font-size:1.6rem; font-weight:700; }
+label { display:grid; gap:.25rem; }
+input, select, textarea { border:1px solid #778490; border-radius:.25rem; padding:.7rem; }
+.plate button { background:#ffc400; border-radius:.25rem; padding:.8rem; font-weight:700; }
+button:disabled { opacity:.5; }
+:focus-visible { outline:3px solid #1447a6; outline-offset:2px; }
+a { text-decoration:underline; }
+select { width:100%; max-width:100%; } label, fieldset, form, .body > * { min-width:0; } .body, form.grid, label { grid-template-columns:minmax(0,1fr); }

@@ -19,7 +19,7 @@ try:
     for k,v in dict(nickname='Blue', manufacturer='Renault', model='Clio', colour='Blue', registration='aa-00-bb').items(): a.fill(f'[name={k}]', v)
     a.click('.plate button'); wait(a); check('add', 'Blue' in a.content() and 'AA-00-BB' in a.content())
     vid = sql('SELECT id FROM "Vehicle"')
-    a.goto(f'{B}/vehicles/{vid}'); a.fill('[name=nickname]', 'Azul'); a.click('.plate button'); wait(a); check('edit', 'Azul' in a.content())
+    a.goto(f'{B}/vehicles/{vid}/edit'); a.fill('[name=nickname]', 'Azul'); a.click('.plate button'); wait(a); check('edit', 'Azul' in a.content())
     sql('INSERT INTO "User" (id,email,"passwordHash","verifiedAt") SELECT \'u2\',\'rui@example.pt\',"passwordHash",now() FROM "User" WHERE email=\'ana@example.pt\'')
     token = sql('SELECT "qrToken" FROM "Vehicle"'); url = f'{B}/q/{token}'
     def scan(path):
@@ -43,6 +43,6 @@ try:
     check('other owner cannot download', b.request.get(f'{B}/vehicles/{vid}/qr').status == 404)
     r = b.goto(f'{B}/vehicles/{vid}'); check('other owner gets 404', r.status == 404)
     b.goto(B+'/vehicles'); check('other owner list empty', 'Azul' not in b.content())
-    a.goto(f'{B}/vehicles/{vid}'); a.check('[name=confirm]'); a.get_by_text('Delete vehicle', exact=True).click(); wait(a)
+    a.goto(f'{B}/vehicles/{vid}/edit'); a.check('[name=confirm]'); a.get_by_text('Delete vehicle', exact=True).click(); wait(a)
     check('delete', sql('SELECT count(*) FROM "Vehicle"') == '0')
 finally: srv.terminate()

@@ -21,6 +21,7 @@ model User {
   sessions     Session[]
   tokens       Token[]
   vehicles     Vehicle[]
+    pushSubscriptions PushSubscription[]
 }
 model Session {
   id        String   @id // SHA-256 of the cookie value
@@ -93,4 +94,13 @@ model Report {
   createdAt      DateTime     @default(now())
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   @@unique([conversationId, by])
+}
+
+model PushSubscription {
+  endpoint String @id
+  p256dh   String
+  auth     String
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
 }

@@ -21,11 +21,15 @@ export async function destroySession() {
   if (v) await db.session.deleteMany({ where: { id: sha(v) } });
   jar.delete("session");
 }
-export async function requireUser() {
+/** The signed-in user, or null. */
+export async function getUser() {
   const v = (await cookies()).get("session")?.value;
   const s = v ? await db.session.findUnique({ where: { id: sha(v) }, include: { user: true } }) : null;
-  if (!s || s.expiresAt < new Date() || s.user.suspendedAt) redirect("/login");
+  if (!s || s.expiresAt < new Date() || s.user.suspendedAt) return null;
   return s.user;
+}
+export async function requireUser() {
+  return (await getUser()) ?? redirect("/login");
 }
 export async function issueToken(userId: string, type: "verify" | "reset") {
   const value = newToken();

@@ -18,7 +18,7 @@ try:
     send(v); check('email verified', 'now sign in' in pg.content())
     send(v); check('verify link single use', 'expired' in pg.content())
     send('/login', email=E, password='first-password-1'); check('login', '/dashboard' in pg.url)
-    send(None); check('logout', '/login' in pg.url)
+    pg.goto(B+'/account'); pg.get_by_role('button',name='Sign out').click(); pg.wait_for_timeout(1500); check('logout', '/login' in pg.url)
     send('/forgot', email=E); send(link('reset'), password='second-password-2'); check('reset', 'now sign in' in pg.content())
     send('/login', email=E, password='first-password-1'); check('old password rejected', '/login' in pg.url)
     send('/login', email=E, password='second-password-2'); check('new password works', '/dashboard' in pg.url)

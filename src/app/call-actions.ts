@@ -1,4 +1,5 @@
 "use server";
+import { sendPush } from "@/lib/push";
 import { randomBytes, randomInt } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -33,8 +34,9 @@ export async function contactByPhone(token: string, _: CallState, f: FormData): 
   }
   const secret = randomBytes(32).toString("base64url");
   const reason = Math.min(5, Math.max(0, Math.trunc(Number(f.get("topic"))) || 0));
-  await db.conversation.create({ data: { vehicleId: v.id, visitorHash: sha(secret), reason,
+  const c = await db.conversation.create({ data: { vehicleId: v.id, visitorHash: sha(secret), reason,
     messages: { create: { fromOwner: false, body: `Pedido de chamada / Callback request: ${phone}` } } } });
+  await sendPush(v.userId, v.nickname, "Pedido de chamada / Callback request", `/messages/${c.id}`);
   try { await sendMail(v.user.email, "Pedido de chamada / Callback request", `${process.env.APP_URL}/messages`); }
   catch (e) { console.error(e); }
   redirect(`/c/${secret}`);

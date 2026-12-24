@@ -1,21 +1,40 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { start, type SendState } from "../../msg-actions";
-type T = { why: string; reasons: string[]; message: string; send: string; needText: string; limited: string; failed: string };
-export default function SendForm({ token, t }: { token: string; t: T }) {
+import type { CallState } from "../../call-actions";
+import PhoneForm from "../../PhoneForm";
+const icons = ["🚧", "🅿️", "💡", "🔔", "⚠️", "💬"];
+type Props = { token: string; t: any; masked: boolean; callAction: (s: CallState, f: FormData) => Promise<CallState> };
+export default function SendForm({ token, t, masked, callAction }: Props) {
   const [state, run, busy] = useActionState<SendState, FormData>(start.bind(null, token), {});
+  const [reason, setReason] = useState<number>();
+  const [body, setBody] = useState("");
+  const callLabel = masked ? t.call : t.callback;
   return (
-    <form action={run} className="grid gap-3">
-      <fieldset className="grid gap-2">
-        <legend className="mb-2 font-bold">{t.why}</legend>
-        {t.reasons.map((r, i) => (
-          <label key={i} className="!flex items-center gap-3 rounded border p-3"><input type="radio" name="reason" value={i} required />{r}</label>
-        ))}
-      </fieldset>
-      <label>{t.message}<textarea name="body" maxLength={500} rows={3} /></label>
-      <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
-      <p role="alert">{state.error && t[state.error as "failed"]}</p>
-      <button disabled={busy}>{t.send}</button>
-    </form>
+    <>
+      <form action={run} className="grid gap-3">
+        <fieldset>
+          <legend className="mb-2 font-bold">{t.why}</legend>
+          <div className="tiles">
+            {(t.short as string[]).map((label, i) => (
+              <label key={i} className="tile">
+                <span aria-hidden="true" className="text-2xl">{icons[i]}</span>{label}
+                <input type="radio" name="reason" value={i} required defaultChecked={reason === i} onChange={() => setReason(i)} />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <label>{t.note}<textarea name="body" maxLength={500} rows={2} value={body} onChange={(e) => setBody(e.target.value)} /></label>
+        <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+        <p role="alert" className="error">{state.error && t[state.error]}</p>
+        <button disabled={busy} className="btn">{t.send}</button>
+      </form>
+      <details className="grid gap-3">
+        <summary className="btn secondary">📞 {callLabel}</summary>
+        <div className="mt-3">
+          <PhoneForm action={callAction} t={t} kind="visitor" masked={masked} button={callLabel} topic={reason} />
+        </div>
+      </details>
+    </>
   );
 }

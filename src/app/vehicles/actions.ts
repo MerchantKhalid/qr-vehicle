@@ -17,14 +17,15 @@ export async function saveVehicle(id: string | null, _: VState, f: FormData): Pr
   const values = Object.fromEntries(f) as Record<string, string>;
   const p = schema.safeParse(values);
   if (!p.success) return { error: "invalid" as const, values };
+  let saved = id;
   if (id) {
     // userId in the filter stops anyone editing another owner's vehicle.
     await db.vehicle.updateMany({ where: { id, userId: user.id }, data: p.data });
   } else {
     if ((await db.vehicle.count({ where: { userId: user.id } })) >= 20) return { error: "max" as const, values };
-    await db.vehicle.create({ data: { ...p.data, userId: user.id } });
+    saved = (await db.vehicle.create({ data: { ...p.data, userId: user.id } })).id;
   }
-  redirect("/vehicles");
+  redirect(`/vehicles/${saved}?saved=1`);
 }
 export async function deleteVehicle(id: string, f: FormData) {
   const user = await requireUser();

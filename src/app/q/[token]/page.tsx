@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { vdict } from "@/lib/vehicle-i18n";
 import { cdict } from "@/lib/contact-i18n";
-import PhoneForm from "../../PhoneForm";
 import { contactByPhone } from "../../call-actions";
 import { callsEnabled } from "@/lib/voice";
 import SendForm from "./SendForm";
@@ -20,13 +19,13 @@ export default async function Contact({ params }: { params: Promise<{ token: str
   const c = await cdict();
   if (!v.qrActive) return <div className="plate"><div className="body"><h1>{c.off}</h1><p>{c.emergency}</p></div></div>;
   return (
-    <div className="plate"><div className="body">
-      <h1>{t[v.type]}</h1>
-      {v.showModel && <p>{v.manufacturer} {v.model}</p>}
-      <SendForm token={token} t={c} />
-      <h2 className="font-bold">{masked ? c.call : c.callback}</h2>
-      <PhoneForm action={contactByPhone.bind(null, token)} t={c} kind="visitor" masked={masked} button={masked ? c.call : c.callback} />
-      <p>{c.privacy} {c.emergency}</p>
-    </div></div>
+    <div className="grid gap-4">
+      <div className="plate"><div className="px-4 py-3">
+        <h1>{v.showModel ? `${v.manufacturer} ${v.model}` : t[v.type]}</h1>
+        <p className="muted">{c.privacy}</p>
+      </div></div>
+      <SendForm token={token} t={c} masked={masked} callAction={contactByPhone.bind(null, token)} />
+      <p className="muted">{c.emergency}</p>
+    </div>
   );
 }

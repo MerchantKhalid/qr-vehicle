@@ -21,7 +21,7 @@ def run(extra, fn):
 sql('DELETE FROM "Vehicle"')
 sql('INSERT INTO "Vehicle" (id,"userId",type,nickname,manufacturer,model,colour,"qrToken") SELECT \'v6\',id,\'CAR\',\'Azul\',\'Renault\',\'Clio\',\'Blue\',\'t6\' FROM "User" LIMIT 1')
 def visit(page, button):
-  v=page(); v.goto(B+'/q/t6'); v.fill('[name=phone]','912 345 678'); v.check('[name=consent]'); v.get_by_role('button',name=button).click(); v.wait_for_timeout(1500); return v
+  v=page(); v.goto(B+'/q/t6'); v.locator('summary').click(); v.fill('[name=phone]','912 345 678'); v.check('[name=consent]'); v.get_by_role('button',name=button).click(); v.wait_for_timeout(1500); return v
 def noprovider(page):
   v=visit(page,'Request a callback'); check('callback request', '/c/' in v.url and '+351912345678' in v.content())
 def provider(page):

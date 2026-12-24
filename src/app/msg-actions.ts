@@ -35,21 +35,24 @@ export async function start(token: string, _: SendState, f: FormData): Promise<S
   await notify(v.user.email, c.id);
   redirect(`/c/${secret}`);
 }
-export async function visitorReply(secret: string, f: FormData) {
+export type ReplyState = { sent?: boolean };
+export async function visitorReply(secret: string, _: ReplyState, f: FormData): Promise<ReplyState> {
   const body = clean(f);
   const c = await db.conversation.findUnique({ where: { visitorHash: sha(secret) }, include: { vehicle: { include: { user: true } } } });
-  if (!body || !c || c.blocked || !c.vehicle.qrActive || (await limited(c.vehicleId))) return;
+  if (!body || !c || c.blocked || !c.vehicle.qrActive || (await limited(c.vehicleId))) return { sent: false };
   await db.conversation.update({ where: { id: c.id }, data: { unread: true, messages: { create: { fromOwner: false, body } } } });
   await notify(c.vehicle.user.email, c.id);
   revalidatePath(`/c/${secret}`);
+  return { sent: true };
 }
-export async function ownerReply(id: string, f: FormData) {
+export async function ownerReply(id: string, _: ReplyState, f: FormData): Promise<ReplyState> {
   const user = await requireUser();
   const body = clean(f);
   const c = await db.conversation.findFirst({ where: { id, vehicle: { userId: user.id } } });
-  if (!body || !c || c.blocked) return;
+  if (!body || !c || c.blocked) return { sent: false };
   await db.conversation.update({ where: { id }, data: { unread: false, messages: { create: { fromOwner: true, body } } } });
   revalidatePath(`/messages/${id}`);
+  return { sent: true };
 }
 export async function block(id: string) {
   const user = await requireUser();

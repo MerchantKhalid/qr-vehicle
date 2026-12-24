@@ -12,7 +12,7 @@ export async function sendPush(userId: string, title: string, body: string, url:
     await Promise.all(subs.map(async ({ endpoint, p256dh, auth }) => {
       try {
         await webpush.sendNotification({ endpoint, keys: { p256dh, auth } }, payload, {
-          vapidDetails: { subject: process.env.APP_URL!, publicKey, privateKey },
+          vapidDetails: { subject: process.env.APP_URL?.startsWith("https://") ? process.env.APP_URL : "mailto:rabbykhalidhasan@gmail.com", publicKey, privateKey },
           urgency: "high",
           TTL: 3600,
           timeout: 5000,

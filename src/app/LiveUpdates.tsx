@@ -6,7 +6,7 @@ let audio: AudioContext | undefined;
 
 function beep() {
   if (!audio) return;
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 30; i++) {
     const osc = audio.createOscillator();
     osc.type = "square";
     osc.frequency.value = i % 2 ? 660 : 990;
@@ -28,7 +28,10 @@ export default function LiveUpdates({ count }: { count: number }) {
   }, [router]);
 
   useEffect(() => {
-    if (count > last.current) beep();
+    if (count > last.current) {
+  beep();
+  navigator.vibrate?.([800, 200, 800, 200, 800]);
+}
     last.current = count;
   }, [count]);
 

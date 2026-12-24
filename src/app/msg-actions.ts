@@ -7,16 +7,21 @@ import { db } from "@/lib/db";
 import { requireUser, sha } from "@/lib/auth";
 import { allow } from "@/lib/rate-limit";
 import { sendMail } from "@/lib/mail";
+import { sendPush } from "@/lib/push";
 
 const clean = (f: FormData) => String(f.get("body") ?? "").trim().slice(0, 500);
 async function limited(target: string) {
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0] ?? "local";
   return !(await allow(`msg:ip:${ip}`, 8, 900)) || !(await allow(`msg:to:${target}`, 10, 3600));
 }
-async function notify(email: string, key: string) {
-  if (!(await allow(`notify:${key}`, 1, 600))) return;
+type Target = { userId: string; nickname: string; user: { email: string } };
+async function notify(v: Target, conversationId: string, body: string) {
+  // Phone alert for every message. The rate limits above stop spam.
+  await sendPush(v.userId, v.nickname, body, `/messages/${conversationId}`);
+  // Email at most once every 10 minutes per conversation.
+  if (!(await allow(`notify:${conversationId}`, 1, 600))) return;
   // The message is already saved, so an email failure must not lose it.
-  try { await sendMail(email, "Nova mensagem / New message", `${process.env.APP_URL}/messages`); }
+  try { await sendMail(v.user.email, "Nova mensagem / New message", `${process.env.APP_URL}/messages`); }
   catch (e) { console.error(e); }
 }
 export type SendState = { error?: string };
@@ -32,7 +37,7 @@ export async function start(token: string, _: SendState, f: FormData): Promise<S
   const c = await db.conversation.create({
     data: { vehicleId: v.id, visitorHash: sha(secret), reason, messages: { create: { fromOwner: false, body } } },
   });
-  await notify(v.user.email, c.id);
+  await notify(v, c.id, body);
   redirect(`/c/${secret}`);
 }
 export type ReplyState = { sent?: boolean };
@@ -41,7 +46,7 @@ export async function visitorReply(secret: string, _: ReplyState, f: FormData): 
   const c = await db.conversation.findUnique({ where: { visitorHash: sha(secret) }, include: { vehicle: { include: { user: true } } } });
   if (!body || !c || c.blocked || !c.vehicle.qrActive || (await limited(c.vehicleId))) return { sent: false };
   await db.conversation.update({ where: { id: c.id }, data: { unread: true, messages: { create: { fromOwner: false, body } } } });
-  await notify(c.vehicle.user.email, c.id);
+  await notify(c.vehicle, c.id, body);
   revalidatePath(`/c/${secret}`);
   return { sent: true };
 }

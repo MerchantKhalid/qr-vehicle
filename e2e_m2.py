@@ -35,7 +35,7 @@ try:
     check('fits phone', anon.evaluate('document.documentElement.scrollWidth <= innerWidth'))
     ptp = br.new_context(locale='pt-PT').new_page(); ptp.goto(url); check('Portuguese', 'Porque quer contactar' in ptp.content())
     check('unknown code 404', anon.goto(B+'/q/nope').status == 404)
-    a.goto(f'{B}/vehicles/{vid}'); a.get_by_role('switch', name='Hide manufacturer and model').click(); wait(a)
+    a.goto(f'{B}/vehicles/{vid}'); a.get_by_text('Vehicle details').click(); a.get_by_role('switch', name='Hide manufacturer and model').click(); wait(a)
     anon.goto(url); check('model hidden', 'Clio' not in anon.content())
     a.goto(f'{B}/vehicles/{vid}'); a.get_by_role('switch', name='Deactivate QR code').click(); wait(a)
     anon.goto(url); check('deactivated hides vehicle', 'Clio' not in anon.content())

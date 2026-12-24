@@ -21,29 +21,26 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const paused = v.pausedUntil && v.pausedUntil > new Date() ? v.pausedUntil : null;
   const qr = `/vehicles/${v.id}/qr`;
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-3">
       <Link href="/vehicles">‹ {t.back}</Link>
       {(await searchParams).saved && <p role="status" className="ok">{t.saved}</p>}
-      <div className="plate"><div className="grid gap-2 justify-items-center p-4 text-center">
-        <h1>{v.nickname}</h1>
-        <p className="muted">{v.manufacturer} {v.model}{v.registration && `, ${v.registration}`}</p>
-        <img src={`${qr}?format=png`} alt="QR" width={220} height={220} className={v.qrActive ? "" : "opacity-30"} />
+      <div className="plate"><div className="grid gap-3 justify-items-center p-4 text-center">
+        <div>
+          <h1>{v.nickname}</h1>
+          <p className="muted">{v.manufacturer} {v.model}{v.registration && `, ${v.registration}`}</p>
+        </div>
+        <img src={`${qr}?format=png`} alt="QR" width={150} height={150} className={v.qrActive ? "" : "opacity-30"} />
+        <a href={`${qr}?format=pdf`} className="btn"><Icon name="download" /> {t.pdf}</a>
       </div></div>
-      <a href={`${qr}?format=pdf`} className="btn"><Icon name="download" /> {t.pdf}</a>
-      <a href={`${qr}?format=png`} className="btn secondary">{t.png}</a>
-      <p className="muted">{t.printHelp}</p>
-      <div className="card grid gap-4">
+      <div className="card">
         <form action={setQrActive.bind(null, v.id, !v.qrActive)} className="row">
           <span className="grow">{v.qrActive ? t.qrOn : t.qrOff}</span>
           <button role="switch" aria-checked={v.qrActive} aria-label={v.qrActive ? t.turnOff : t.turnOn} className="switch" />
         </form>
-        <form action={setShowModel.bind(null, v.id, !v.showModel)} className="row">
-          <span className="grow">{v.showModel ? t.modelShown : t.modelHidden}</span>
-          <button role="switch" aria-checked={v.showModel} aria-label={v.showModel ? t.hideModel : t.showModel} className="switch" />
-        </form>
       </div>
-      <div className="card grid gap-4">
-        <h2>{c.contact}</h2>
+      <details className="card fold">
+        <summary>{c.contact}<span className="muted">{paused ? `${c.pausedUntil} ${paused.toLocaleString("pt-PT", { timeZone: "Europe/Lisbon", dateStyle: "short", timeStyle: "short" })}` : c.contactHint}</span></summary>
+        <div className="grid gap-4 pt-4">
         <form action={setMessages.bind(null, v.id, !v.allowMessages)} className="row">
           <span className="grow">{c.allowMessages}</span>
           <button role="switch" aria-checked={v.allowMessages} aria-label={c.allowMessages} className="switch" />
@@ -64,8 +61,25 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           </form>
         )}
         {blocked > 0 && <form action={unblockAll.bind(null, v.id)}><button className="btn secondary">{c.unblock} ({blocked})</button></form>}
-      </div>
-      <Link href={`/vehicles/${v.id}/edit`} className="btn secondary">{t.editLink}</Link>
+        </div>
+      </details>
+      <details className="card fold">
+        <summary>{c.stickerHelp}<span className="muted">{c.stickerHint}</span></summary>
+        <div className="grid gap-3 pt-4">
+          <p className="muted">{t.printHelp}</p>
+          <a href={`${qr}?format=png`} className="btn secondary">{t.png}</a>
+        </div>
+      </details>
+      <details className="card fold">
+        <summary>{c.details}<span className="muted">{c.detailsHint}</span></summary>
+        <div className="grid gap-4 pt-4">
+        <form action={setShowModel.bind(null, v.id, !v.showModel)} className="row">
+          <span className="grow">{v.showModel ? t.modelShown : t.modelHidden}</span>
+          <button role="switch" aria-checked={v.showModel} aria-label={v.showModel ? t.hideModel : t.showModel} className="switch" />
+        </form>
+          <Link href={`/vehicles/${v.id}/edit`} className="btn secondary">{t.editLink}</Link>
+        </div>
+      </details>
     </div>
   );
 }

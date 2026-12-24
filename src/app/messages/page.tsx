@@ -15,6 +15,7 @@ export default async function Inbox() {
   });
   return (
     <div className="grid gap-4">
+      <AutoRefresh />
       <h1>{t.inbox}</h1>
       {!list.length && <p>{t.empty}</p>}
       {list.map((c) => (

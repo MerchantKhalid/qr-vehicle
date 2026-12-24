@@ -17,6 +17,10 @@ export async function tidyChats(force = false) {
   // Internet address fingerprints are kept for one day only.
   await db.$executeRaw`UPDATE "Conversation" SET "ipHash" = NULL WHERE "ipHash" IS NOT NULL AND "updatedAt" < ${new Date(Date.now() - DAY)}`;
   await db.block.updateMany({ where: { ipUntil: { lt: new Date() } }, data: { ipHash: null } });
+  // Read chats leave the inbox 1 hour after the last activity. Unread and reported ones stay.
+  await db.conversation.deleteMany({
+    where: { unread: false, updatedAt: { lt: new Date(Date.now() - 36e5) }, reports: { none: { resolvedAt: null } } },
+  });
   const days = keepDays();
   if (!days) return;
   // Chats with an unresolved abuse report are kept until an admin resolves it.

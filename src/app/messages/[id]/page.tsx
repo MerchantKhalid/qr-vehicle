@@ -9,6 +9,8 @@ import QuickReplies from "../../QuickReplies";
 import Ended from "../../Ended";
 import Thread from "../../Thread";
 import AutoRefresh from "../../AutoRefresh";
+import { getLang } from "@/lib/i18n";
+import { deleteChat } from "../../delete-actions";
 export default async function Page({ params, searchParams }: { searchParams: Promise<{ reported?: string }>; params: Promise<{ id: string }> }) {
   const user = await requireUser();
   await tidyChats();
@@ -18,8 +20,7 @@ export default async function Page({ params, searchParams }: { searchParams: Pro
   });
   if (!c) notFound();
   const quiet = !c.blocked && wentQuiet(c);
-  // Keep updatedAt, so reading does not reorder the inbox.
-  if (c.unread) await db.conversation.update({ where: { id: c.id }, data: { unread: false, updatedAt: c.updatedAt } });
+  if (c.unread) await db.conversation.update({ where: { id: c.id }, data: { unread: false, updatedAt: new Date() } });
   const t = await cdict();
   const { reported } = await searchParams;
   const over = c.blocked || Boolean(c.closedAt);
@@ -32,6 +33,7 @@ export default async function Page({ params, searchParams }: { searchParams: Pro
       {!over && <form action={setSolved.bind(null, c.id, true)}><button className="btn">✓ {t.solve}</button></form>}
       {over && !c.blocked && <form action={setSolved.bind(null, c.id, false)}><button className="btn secondary">{t.reopen}</button></form>}
       {!c.blocked && <form action={block.bind(null, c.id)}><button className="btn danger">{t.block}</button></form>}
+      <form action={deleteChat.bind(null, c.id)}><button className="btn danger">{(await getLang()) === "pt" ? "Apagar conversa" : "Delete chat"}</button></form>
       <form action={reportByOwner.bind(null, c.id)}><button className="underline muted" disabled={Boolean(reported)}>{reported ? t.reported : t.report}</button></form>
     </div>
   );

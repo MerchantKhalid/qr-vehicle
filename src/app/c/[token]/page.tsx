@@ -7,6 +7,7 @@ import { reportByVisitor } from "../../admin-actions";
 import Thread from "../../Thread";
 import AutoRefresh from "../../AutoRefresh";
 import { keepDays, tidyChats, wentQuiet } from "@/lib/tidy";
+import { accepts } from "@/lib/visitor";
 import Ended from "../../Ended";
 import CopyLink from "./CopyLink";
 export const metadata = { robots: { index: false, follow: false } };
@@ -15,7 +16,7 @@ export default async function Page({ params, searchParams }: { searchParams: Pro
   await tidyChats();
   const c = await db.conversation.findUnique({
     where: { visitorHash: sha(token) },
-    include: { messages: { orderBy: { createdAt: "asc" } }, vehicle: { select: { qrActive: true } } },
+    include: { messages: { orderBy: { createdAt: "asc" } }, vehicle: { select: { qrActive: true, allowMessages: true, allowCalls: true, pausedUntil: true } } },
   });
   if (!c) notFound();
   const t = await cdict();
@@ -29,7 +30,8 @@ export default async function Page({ params, searchParams }: { searchParams: Pro
       {open && <p>{t.keep}</p>}
       {open && <CopyLink label={t.copy} done={t.copied} />}
       {!c.blocked && c.vehicle.qrActive && <AutoRefresh />}
-      <Thread me="visitor" messages={c.messages} reason={c.reason} t={t} action={open ? visitorReply.bind(null, token) : undefined} />
+      <Thread me="visitor" messages={c.messages} reason={c.reason} t={t} action={open && accepts(c.vehicle).messages ? visitorReply.bind(null, token) : undefined} />
+      {open && !accepts(c.vehicle).messages && <p className="card">{t.unavailable} {t.emergency}</p>}
       {!open && <Ended at={c.closedAt} title={solved ? t.solvedTitle : t.endedTitle} lines={[t.endedAt, ...(solved ? [t.thanks] : []), ...(quiet ? [t.quiet] : []), t.noMore, ...(keepDays() ? [`${t.deleteNote} ${keepDays()}`] : []), t.emergency]} />}
       <form action={reportByVisitor.bind(null, token)}>
         <button className="underline muted" disabled={Boolean(reported)}>{reported ? t.reported : t.report}</button>

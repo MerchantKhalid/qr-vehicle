@@ -14,6 +14,9 @@ export async function tidyChats(force = false) {
   // Raw SQL leaves updatedAt alone, so the inbox order does not change.
   await db.$executeRaw`UPDATE "Conversation" SET "closedAt" = "updatedAt" + interval '24 hours'
     WHERE "closedAt" IS NULL AND "updatedAt" < ${new Date(Date.now() - DAY)}`;
+  // Internet address fingerprints are kept for one day only.
+  await db.$executeRaw`UPDATE "Conversation" SET "ipHash" = NULL WHERE "ipHash" IS NOT NULL AND "updatedAt" < ${new Date(Date.now() - DAY)}`;
+  await db.block.updateMany({ where: { ipUntil: { lt: new Date() } }, data: { ipHash: null } });
   const days = keepDays();
   if (!days) return;
   // Chats with an unresolved abuse report are kept until an admin resolves it.

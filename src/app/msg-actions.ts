@@ -8,6 +8,7 @@ import { requireUser, sha } from "@/lib/auth";
 import { allow } from "@/lib/rate-limit";
 import { sendMail } from "@/lib/mail";
 import { sendPush } from "@/lib/push";
+import { accepts, deviceHash, gate, ipHash, rememberChat } from "@/lib/visitor";
 import { tidyChats } from "@/lib/tidy";
 
 const clean = (f: FormData) => String(f.get("body") ?? "").trim().slice(0, 500);
@@ -33,11 +34,16 @@ export async function start(token: string, _: SendState, f: FormData): Promise<S
   if (!Number.isInteger(reason) || reason < 0 || reason > 5 || (reason === 5 && !body)) return { error: "needText" };
   const v = await db.vehicle.findUnique({ where: { qrToken: token }, include: { user: true } });
   if (!v?.qrActive) return { error: "failed" };
+  await tidyChats();
+  const stop = await gate(v.id);
+  if (stop.blocked || !accepts(v).messages) return { error: "unavailable" };
+  if (stop.wait) return { error: "wait" };
   if (await limited(v.id)) return { error: "limited" };
   const secret = randomBytes(32).toString("base64url");
   const c = await db.conversation.create({
-    data: { vehicleId: v.id, visitorHash: sha(secret), reason, messages: { create: { fromOwner: false, body } } },
+    data: { vehicleId: v.id, visitorHash: sha(secret), reason, deviceHash: await deviceHash(), ipHash: await ipHash(v.id), messages: { create: { fromOwner: false, body } } },
   });
+  await rememberChat(v.id, secret);
   await notify(v, c.id, body);
   redirect(`/c/${secret}`);
 }
@@ -46,7 +52,7 @@ export async function visitorReply(secret: string, _: ReplyState, f: FormData): 
   const body = clean(f);
   await tidyChats();
   const c = await db.conversation.findUnique({ where: { visitorHash: sha(secret) }, include: { vehicle: { include: { user: true } } } });
-  if (!body || !c || c.blocked || c.closedAt || !c.vehicle.qrActive || (await limited(c.vehicleId))) return { sent: false };
+  if (!body || !c || c.blocked || c.closedAt || !c.vehicle.qrActive || !accepts(c.vehicle).messages || (await limited(c.vehicleId))) return { sent: false };
   await db.conversation.update({ where: { id: c.id }, data: { unread: true, messages: { create: { fromOwner: false, body } } } });
   await notify(c.vehicle, c.id, body);
   revalidatePath(`/c/${secret}`);
@@ -64,7 +70,17 @@ export async function ownerReply(id: string, _: ReplyState, f: FormData): Promis
 }
 export async function block(id: string) {
   const user = await requireUser();
-  await db.conversation.updateMany({ where: { id, vehicle: { userId: user.id } }, data: { blocked: true, closedAt: new Date(), unread: false } });
+  const c = await db.conversation.findFirst({ where: { id, vehicle: { userId: user.id } } });
+  if (!c) return;
+  const { vehicleId, deviceHash: device, ipHash: ip } = c;
+  if (device) {
+    const data = { ipHash: ip, ipUntil: new Date(Date.now() + 864e5) };
+    await db.block.upsert({ where: { vehicleId_deviceHash: { vehicleId, deviceHash: device } }, create: { vehicleId, deviceHash: device, ...data }, update: data });
+  }
+  await db.conversation.updateMany({
+    where: { vehicleId, OR: [{ id }, ...(device ? [{ deviceHash: device }] : [])] },
+    data: { blocked: true, closedAt: new Date(), unread: false },
+  });
   revalidatePath(`/messages/${id}`);
 }
 /** Ends a chat without blocking the visitor, or opens it again. */

@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { consumeToken, requireUser, sha } from "@/lib/auth";
 import { allow } from "@/lib/rate-limit";
 import { sendMail } from "@/lib/mail";
+import { accepts, deviceHash, gate, ipHash, rememberChat } from "@/lib/visitor";
 import { call, callsEnabled } from "@/lib/voice";
 
 export type CallState = { msg?: "badPhone" | "limited" | "failed" | "calling" | "codeSent" | "saved" | "badCode" };
@@ -22,7 +23,9 @@ export async function contactByPhone(token: string, _: CallState, f: FormData): 
   const phone = mobile(f.get("phone"));
   if (!phone || f.get("consent") !== "on") return { msg: "badPhone" };
   const v = await db.vehicle.findUnique({ where: { qrToken: token }, include: { user: true } });
-  if (!v?.qrActive) return { msg: "failed" };
+  if (!v?.qrActive || !accepts(v).calls) return { msg: "failed" };
+  const stop = await gate(v.id);
+  if (stop.blocked) return { msg: "failed" };
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0] ?? "local";
   if (!(await ok(`call:ip:${ip}`, 3)) || !(await ok(`call:num:${sha(phone)}`, 3)) || !(await ok(`call:to:${v.id}`, 5))) return { msg: "limited" };
   if (callsEnabled() && v.user.phone) {
@@ -32,10 +35,12 @@ export async function contactByPhone(token: string, _: CallState, f: FormData): 
     } catch (e) { console.error(e); return { msg: "failed" }; }
     return { msg: "calling" };
   }
+  if (stop.wait) return { msg: "limited" };
   const secret = randomBytes(32).toString("base64url");
   const reason = Math.min(5, Math.max(0, Math.trunc(Number(f.get("topic"))) || 0));
-  const c = await db.conversation.create({ data: { vehicleId: v.id, visitorHash: sha(secret), reason,
+  const c = await db.conversation.create({ data: { vehicleId: v.id, visitorHash: sha(secret), reason, deviceHash: await deviceHash(), ipHash: await ipHash(v.id),
     messages: { create: { fromOwner: false, body: `Pedido de chamada / Callback request: ${phone}` } } } });
+  await rememberChat(v.id, secret);
   await sendPush(v.userId, v.nickname, "Pedido de chamada / Callback request", `/messages/${c.id}`);
   try { await sendMail(v.user.email, "Pedido de chamada / Callback request", `${process.env.APP_URL}/messages`); }
   catch (e) { console.error(e); }

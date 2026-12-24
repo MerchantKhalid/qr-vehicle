@@ -62,6 +62,10 @@ model Vehicle {
   qrActive     Boolean     @default(true)
   showModel    Boolean     @default(true)
   conversations Conversation[]
+  allowMessages Boolean     @default(true)
+  allowCalls    Boolean     @default(true)
+  pausedUntil   DateTime?
+  blocks        Block[]
   createdAt    DateTime    @default(now())
   user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId])
@@ -74,6 +78,8 @@ model Conversation {
   unread      Boolean   @default(true)
   blocked     Boolean   @default(false)
   closedAt    DateTime?
+  deviceHash  String?
+  ipHash      String?
   updatedAt   DateTime  @updatedAt
   vehicle     Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
   messages    Message[]
@@ -104,4 +110,14 @@ model PushSubscription {
   userId   String
   user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId])
+}
+
+model Block {
+  id         String   @id @default(cuid())
+  vehicleId  String
+  deviceHash String
+  ipHash     String?
+  ipUntil    DateTime
+  vehicle    Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  @@unique([vehicleId, deviceHash])
 }

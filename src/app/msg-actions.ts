@@ -8,6 +8,7 @@ import { requireUser, sha } from "@/lib/auth";
 import { allow } from "@/lib/rate-limit";
 import { sendMail } from "@/lib/mail";
 import { sendPush } from "@/lib/push";
+import { tidyChats } from "@/lib/tidy";
 
 const clean = (f: FormData) => String(f.get("body") ?? "").trim().slice(0, 500);
 async function limited(target: string) {
@@ -43,8 +44,9 @@ export async function start(token: string, _: SendState, f: FormData): Promise<S
 export type ReplyState = { sent?: boolean };
 export async function visitorReply(secret: string, _: ReplyState, f: FormData): Promise<ReplyState> {
   const body = clean(f);
+  await tidyChats();
   const c = await db.conversation.findUnique({ where: { visitorHash: sha(secret) }, include: { vehicle: { include: { user: true } } } });
-  if (!body || !c || c.blocked || !c.vehicle.qrActive || (await limited(c.vehicleId))) return { sent: false };
+  if (!body || !c || c.blocked || c.closedAt || !c.vehicle.qrActive || (await limited(c.vehicleId))) return { sent: false };
   await db.conversation.update({ where: { id: c.id }, data: { unread: true, messages: { create: { fromOwner: false, body } } } });
   await notify(c.vehicle, c.id, body);
   revalidatePath(`/c/${secret}`);
@@ -53,14 +55,24 @@ export async function visitorReply(secret: string, _: ReplyState, f: FormData): 
 export async function ownerReply(id: string, _: ReplyState, f: FormData): Promise<ReplyState> {
   const user = await requireUser();
   const body = clean(f);
+  await tidyChats();
   const c = await db.conversation.findFirst({ where: { id, vehicle: { userId: user.id } } });
-  if (!body || !c || c.blocked) return { sent: false };
+  if (!body || !c || c.blocked || c.closedAt) return { sent: false };
   await db.conversation.update({ where: { id }, data: { unread: false, messages: { create: { fromOwner: true, body } } } });
   revalidatePath(`/messages/${id}`);
   return { sent: true };
 }
 export async function block(id: string) {
   const user = await requireUser();
-  await db.conversation.updateMany({ where: { id, vehicle: { userId: user.id } }, data: { blocked: true } });
+  await db.conversation.updateMany({ where: { id, vehicle: { userId: user.id } }, data: { blocked: true, closedAt: new Date(), unread: false } });
+  revalidatePath(`/messages/${id}`);
+}
+/** Ends a chat without blocking the visitor, or opens it again. */
+export async function setSolved(id: string, solved: boolean) {
+  const user = await requireUser();
+  await db.conversation.updateMany({
+    where: { id, blocked: false, vehicle: { userId: user.id } },
+    data: { closedAt: solved ? new Date() : null, unread: false },
+  });
   revalidatePath(`/messages/${id}`);
 }

@@ -6,17 +6,17 @@ let audio: AudioContext | undefined;
 
 function beep() {
   if (!audio) return;
-  for (let i = 0; i < 30; i++) {
-    const osc = audio.createOscillator();
-    osc.type = "square";
-    osc.frequency.value = i % 2 ? 660 : 990;
-    osc.connect(audio.destination);
-    osc.start(audio.currentTime + i * 0.3);
-    osc.stop(audio.currentTime + i * 0.3 + 0.2);
-  }
+  // Two short notes.
+  [880, 1175].forEach((freq, i) => {
+    const osc = audio!.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(audio!.destination);
+    osc.start(audio!.currentTime + i * 0.18);
+    osc.stop(audio!.currentTime + i * 0.18 + 0.15);
+  });
 }
 
-export default function LiveUpdates({ count }: { count: number }) {
+export default function LiveUpdates({ count, pt }: { count: number; pt: boolean }) {
   const router = useRouter();
   const last = useRef(count);
   const [ready, setReady] = useState(false);
@@ -43,6 +43,6 @@ export default function LiveUpdates({ count }: { count: number }) {
   }
 
   return ready ? null : (
-    <button type="button" onClick={enable} className="underline">🔊 Enable sound / Ativar som</button>
+    <button type="button" onClick={enable} className="btn secondary">{pt ? "Ativar som" : "Turn on sound"}</button>
   );
 }

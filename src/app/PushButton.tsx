@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { deletePush, savePush } from "./push-actions";
 
-export default function PushButton() {
+export default function PushButton({ pt }: { pt: boolean }) {
   const [on, setOn] = useState(false);
   const [note, setNote] = useState("");
 
@@ -13,7 +13,7 @@ export default function PushButton() {
   async function toggle() {
     try {
       if (!("serviceWorker" in navigator) || !("PushManager" in window))
-        return setNote("iPhone: Share → Add to Home Screen, then open the app from there. / Partilhar → Adicionar ao ecrã principal.");
+        return setNote(pt ? "iPhone: Partilhar → Adicionar ao ecrã principal e abra a app a partir daí." : "iPhone: Share → Add to Home Screen, then open the app from there.");
       await navigator.serviceWorker.register("/sw.js");
       const reg = await navigator.serviceWorker.ready;
       const current = await reg.pushManager.getSubscription();
@@ -24,7 +24,7 @@ export default function PushButton() {
         return setNote("");
       }
       if ((await Notification.requestPermission()) !== "granted")
-        return setNote("Notifications are blocked in your browser settings. / Notificações bloqueadas.");
+        return setNote(pt ? "Notificações bloqueadas nas definições do navegador." : "Notifications are blocked in your browser settings.");
       const sub = current ?? (await reg.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
@@ -34,12 +34,12 @@ export default function PushButton() {
       setNote("");
     } catch (e) {
       console.error(e);
-      setNote("Could not change alerts. / Não foi possível alterar os alertas.");
+      setNote(pt ? "Não foi possível alterar os alertas." : "Could not change alerts.");
     }
   }
 
   return (<>
-    <button type="button" onClick={toggle}>{on ? "🔕 Turn off alerts / Desativar" : "🔔 Turn on alerts / Ativar alertas"}</button>
+    <button type="button" className="btn secondary" onClick={toggle}>{on ? (pt ? "Desativar alertas" : "Turn off alerts") : (pt ? "Ativar alertas" : "Turn on alerts")}</button>
     {note && <p role="alert">{note}</p>}
   </>);
 }

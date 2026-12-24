@@ -28,7 +28,7 @@ def provider(page):
   a=page(); a.goto(B+'/login'); a.fill('[name=email]','ana@example.pt'); a.fill('[name=password]','second-password-2'); a.click('.plate button'); a.wait_for_timeout(1500)
   a.goto(B+'/account'); f=a.locator('form').filter(has_text='Call me with a code'); f.locator('[name=phone]').fill('961 111 222'); f.get_by_role('button').click(); a.wait_for_timeout(1500)
   code=''.join(re.findall(r'\d',calls[-1]['Twiml'][0].split('é ')[1].split('.')[0]))
-  g=a.locator('form').filter(has_text='Confirm code'); g.locator('[name=phone]').fill('961111222'); g.locator('[name=code]').fill(code); g.get_by_role('button').click(); a.wait_for_timeout(1500)
+  g=a.locator('form').filter(has_text='Confirm code'); g.locator('[name=code]').fill(code); g.get_by_role('button').click(); a.wait_for_timeout(1500)
   check('phone confirmed', sql('SELECT phone FROM "User" WHERE phone IS NOT NULL')=='+351961111222')
   v=visit(page,'Call anonymously'); c=calls[-1]
   check('bridged call', c['To']==['+351961111222'] and c['From']==['+351210000000'] and '+351912345678' in c['Twiml'][0])

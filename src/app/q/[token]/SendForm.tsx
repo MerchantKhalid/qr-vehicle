@@ -2,8 +2,9 @@
 import { useActionState, useState } from "react";
 import { start, type SendState } from "../../msg-actions";
 import type { CallState } from "../../call-actions";
+import Icon, { type IconName } from "../../Icon";
 import PhoneForm from "../../PhoneForm";
-const icons = ["🚧", "🅿️", "💡", "🔔", "⚠️", "💬"];
+const icons: IconName[] = ["block", "parking", "bulb", "bell", "alert", "dots"];
 type Props = { token: string; t: any; masked: boolean; callAction: (s: CallState, f: FormData) => Promise<CallState> };
 export default function SendForm({ token, t, masked, callAction }: Props) {
   const [state, run, busy] = useActionState<SendState, FormData>(start.bind(null, token), {});
@@ -18,7 +19,7 @@ export default function SendForm({ token, t, masked, callAction }: Props) {
           <div className="tiles">
             {(t.short as string[]).map((label, i) => (
               <label key={i} className="tile">
-                <span aria-hidden="true" className="text-2xl">{icons[i]}</span>{label}
+                <Icon name={icons[i]} size={28} />{label}
                 <input type="radio" name="reason" value={i} required defaultChecked={reason === i} onChange={() => setReason(i)} />
               </label>
             ))}
@@ -30,10 +31,10 @@ export default function SendForm({ token, t, masked, callAction }: Props) {
         <button disabled={busy} className="btn">{t.send}</button>
       </form>
       <details className="grid gap-3">
-        <summary className="btn secondary">📞 {callLabel}</summary>
-        <div className="mt-3">
+        <summary className="btn secondary"><Icon name="phone" /> {callLabel}</summary>
+        <div className="plate mt-3"><div className="body">
           <PhoneForm action={callAction} t={t} kind="visitor" masked={masked} button={callLabel} topic={reason} />
-        </div>
+        </div></div>
       </details>
     </>
   );

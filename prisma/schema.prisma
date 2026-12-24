@@ -73,6 +73,7 @@ model Conversation {
   reason      Int
   unread      Boolean   @default(true)
   blocked     Boolean   @default(false)
+  closedAt    DateTime?
   updatedAt   DateTime  @updatedAt
   vehicle     Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
   messages    Message[]

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { vdict } from "@/lib/vehicle-i18n";
 import VehicleForm from "../VehicleForm";
+import Icon from "../../Icon";
 import { setQrActive, setShowModel } from "../actions";
 // "/vehicles/new" is handled here too.
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
@@ -22,15 +23,21 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <h1>{v.nickname}</h1>
         <p className="muted">{v.manufacturer} {v.model}{v.registration && `, ${v.registration}`}</p>
         <img src={`${qr}?format=png`} alt="QR" width={220} height={220} className={v.qrActive ? "" : "opacity-30"} />
-        <strong>{v.qrActive ? t.qrOn : t.qrOff}</strong>
       </div></div>
-      <a href={`${qr}?format=pdf`} className="btn">⬇ {t.pdf}</a>
+      <a href={`${qr}?format=pdf`} className="btn"><Icon name="download" /> {t.pdf}</a>
       <a href={`${qr}?format=png`} className="btn secondary">{t.png}</a>
       <p className="muted">{t.printHelp}</p>
-      <form action={setQrActive.bind(null, v.id, !v.qrActive)}><button className="btn secondary">{v.qrActive ? t.turnOff : t.turnOn}</button></form>
-      <p className="muted">{v.showModel ? t.modelShown : t.modelHidden}</p>
-      <form action={setShowModel.bind(null, v.id, !v.showModel)}><button className="btn secondary">{v.showModel ? t.hideModel : t.showModel}</button></form>
-      <Link href={`/vehicles/${v.id}/edit`}>{t.editLink}</Link>
+      <div className="card grid gap-4">
+        <form action={setQrActive.bind(null, v.id, !v.qrActive)} className="row">
+          <span className="grow">{v.qrActive ? t.qrOn : t.qrOff}</span>
+          <button role="switch" aria-checked={v.qrActive} aria-label={v.qrActive ? t.turnOff : t.turnOn} className="switch" />
+        </form>
+        <form action={setShowModel.bind(null, v.id, !v.showModel)} className="row">
+          <span className="grow">{v.showModel ? t.modelShown : t.modelHidden}</span>
+          <button role="switch" aria-checked={v.showModel} aria-label={v.showModel ? t.hideModel : t.showModel} className="switch" />
+        </form>
+      </div>
+      <Link href={`/vehicles/${v.id}/edit`} className="btn secondary">{t.editLink}</Link>
     </div>
   );
 }

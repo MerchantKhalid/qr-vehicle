@@ -8,6 +8,7 @@ import { requireUser, sha } from "@/lib/auth";
 import { allow } from "@/lib/rate-limit";
 import { sendMail } from "@/lib/mail";
 import { sendPush } from "@/lib/push";
+import { call, callsEnabled } from "@/lib/voice";
 import { accepts, deviceHash, gate, ipHash, rememberChat } from "@/lib/visitor";
 import { tidyChats } from "@/lib/tidy";
 
@@ -17,6 +18,15 @@ async function limited(target: string) {
   return !(await allow(`msg:ip:${ip}`, 8, 900)) || !(await allow(`msg:to:${target}`, 10, 3600));
 }
 type Target = { userId: string; nickname: string; user: { email: string } };
+/** Rings the owner's phone, which works with the app closed. Limited, because each call costs money. */
+async function ringOwner(userId: string, vehicleId: string, phone: string | null) {
+  if (!callsEnabled() || !phone) return;
+  if (!(await allow(`ring:to:${vehicleId}`, 1, 600)) || !(await allow(`ring:owner:${userId}`, 6, 86400)) || !(await allow("call:all", 50, 86400))) return;
+  const say = '<Say language="pt-PT">Alerta do seu veículo. Alguém leu o código QR e precisa de si. Abra a aplicação.</Say>';
+  // The message is already saved, so a failed call must not lose it.
+  try { await call(phone, `${say}<Pause length="1"/>${say}`); }
+  catch (e) { console.error(e); }
+}
 async function notify(v: Target, conversationId: string, body: string) {
   // Phone alert for every message. The rate limits above stop spam.
   await sendPush(v.userId, v.nickname, body, `/messages/${conversationId}`);
@@ -45,6 +55,7 @@ export async function start(token: string, _: SendState, f: FormData): Promise<S
   });
   await rememberChat(v.id, secret);
   await notify(v, c.id, body);
+  await ringOwner(v.userId, v.id, v.user.phone);
   redirect(`/c/${secret}`);
 }
 export type ReplyState = { sent?: boolean };

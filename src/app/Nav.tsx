@@ -5,7 +5,7 @@ export type Link = { href: string; label: string; icon?: IconName; badge?: numbe
 export default function Nav({ links, tabs }: { links: Link[]; tabs: boolean }) {
   const path = usePathname();
   // People who scan a sticker need no account links.
-  if (!tabs && (path.startsWith("/q/") || path.startsWith("/c/"))) return null;
+  if (path.startsWith("/q/") || path.startsWith("/c/")) return null;
   // Plain <a> reloads the page, so the unread count is always fresh.
   return (
     <nav className={tabs ? "tabs" : "guest"}>

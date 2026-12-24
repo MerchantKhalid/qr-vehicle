@@ -10,9 +10,9 @@ import { allow } from "@/lib/rate-limit";
 import { sendMail } from "@/lib/mail";
 import { accepts, deviceHash, gate, ipHash, rememberChat } from "@/lib/visitor";
 import { call, callsEnabled } from "@/lib/voice";
-import { bridgeTwiml } from "@/lib/bridge";
+import { bridgeTwiml, seal } from "@/lib/bridge";
 
-export type CallState = { msg?: "badPhone" | "limited" | "failed" | "calling" | "codeSent" | "saved" | "badCode" };
+export type CallState = { msg?: "badPhone" | "limited" | "failed" | "calling" | "codeSent" | "saved" | "badCode"; call?: string };
 // Portuguese mobiles only: limits toll fraud. Widen when expanding.
 const mobile = (v: FormDataEntryValue | null) => {
   const n = String(v ?? "").replace(/[\s-]/g, "").replace(/^(\+351|00351)/, "");
@@ -31,10 +31,11 @@ export async function contactByPhone(token: string, _: CallState, f: FormData): 
   if (!(await ok(`call:ip:${ip}`, 3)) || !(await ok(`call:num:${sha(phone)}`, 3)) || !(await ok(`call:to:${v.id}`, 5))) return { msg: "limited" };
   if (callsEnabled() && v.user.phone) {
     if (!(await ok("call:all", 50, 86400))) return { msg: "limited" };
+    let sid: string | undefined;
     try {
-      await call(v.user.phone, bridgeTwiml(phone));
+      sid = await call(v.user.phone, bridgeTwiml(phone));
     } catch (e) { console.error(e); return { msg: "failed" }; }
-    return { msg: "calling" };
+    return { msg: "calling", call: sid && seal(sid, 10) };
   }
   if (stop.wait) return { msg: "limited" };
   const secret = randomBytes(32).toString("base64url");

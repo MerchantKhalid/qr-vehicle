@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useState } from "react";
 import type { CallState } from "./call-actions";
+import CallStatus from "./CallStatus";
 type Props = { action: (s: CallState, f: FormData) => Promise<CallState>; t: any; button: string; kind: "visitor" | "save" | "confirm"; masked?: boolean; topic?: number };
 export default function PhoneForm({ action, t, button, kind, masked, topic }: Props) {
   const [state, run, busy] = useActionState<CallState, FormData>(action, {});
@@ -19,7 +20,8 @@ export default function PhoneForm({ action, t, button, kind, masked, topic }: Pr
           {masked ? t.consentCall : t.consentShare}
         </label>
       )}
-      <p role="status" className={good ? "ok" : "error"}>{state.msg && t[state.msg]}</p>
+      <p role="status" className={good ? "ok" : "error"}>{state.msg && !state.call && t[state.msg]}</p>
+      {state.call && <CallStatus id={state.call} />}
       <button disabled={busy} className={kind === "visitor" ? undefined : "secondary"}>{button}</button>
     </form>
   );

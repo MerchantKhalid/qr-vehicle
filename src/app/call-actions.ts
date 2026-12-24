@@ -10,6 +10,7 @@ import { allow } from "@/lib/rate-limit";
 import { sendMail } from "@/lib/mail";
 import { accepts, deviceHash, gate, ipHash, rememberChat } from "@/lib/visitor";
 import { call, callsEnabled } from "@/lib/voice";
+import { bridgeTwiml } from "@/lib/bridge";
 
 export type CallState = { msg?: "badPhone" | "limited" | "failed" | "calling" | "codeSent" | "saved" | "badCode" };
 // Portuguese mobiles only: limits toll fraud. Widen when expanding.
@@ -31,7 +32,7 @@ export async function contactByPhone(token: string, _: CallState, f: FormData): 
   if (callsEnabled() && v.user.phone) {
     if (!(await ok("call:all", 50, 86400))) return { msg: "limited" };
     try {
-      await call(v.user.phone, `<Say language="pt-PT">Alguém quer falar consigo sobre o seu veículo. A ligar.</Say><Dial callerId="${process.env.TWILIO_FROM_NUMBER}" timeLimit="300">${phone}</Dial>`);
+      await call(v.user.phone, bridgeTwiml(phone));
     } catch (e) { console.error(e); return { msg: "failed" }; }
     return { msg: "calling" };
   }

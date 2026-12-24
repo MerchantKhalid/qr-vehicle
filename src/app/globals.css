@@ -78,6 +78,9 @@ a.card { text-decoration:none; }
 .tag { margin-left:.5rem; padding:0 .5rem; border:1px solid var(--line); border-radius:1rem; font-size:.75rem; }
 .chip { background:#fff; border:2px solid var(--blue); color:var(--blue); border-radius:2rem; padding:.5rem .9rem; font-weight:700; cursor:pointer; }
 
+/* Emergency alarm */
+.alarm { position:fixed; z-index:20; top:.5rem; left:.5rem; right:.5rem; max-width:28rem; margin:auto; display:grid; gap:.6rem; padding:1rem; background:#fff; border:4px solid var(--red); border-radius:.75rem; box-shadow:0 .5rem 2rem rgb(0 0 0 / .3); }
+
 /* Folding sections */
 .fold summary { display:grid; grid-template-columns:1fr auto; align-items:center; gap:0 .75rem; font-weight:700; cursor:pointer; list-style:none; }
 .fold summary::-webkit-details-marker { display:none; }

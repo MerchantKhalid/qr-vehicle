@@ -42,6 +42,8 @@ Without `RESEND_API_KEY`, verification and reset links are printed in the termin
 | `TWILIO_ACCOUNT_SID` | No | Masked calling (all three Twilio values are needed) |
 | `TWILIO_AUTH_TOKEN` | No | |
 | `TWILIO_FROM_NUMBER` | No | |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | For push alerts | Create both keys with `npx web-push generate-vapid-keys`; rebuild after changing |
+| `VAPID_PRIVATE_KEY` | For push alerts | |
 
 Never commit `.env`.
 

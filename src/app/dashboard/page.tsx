@@ -5,7 +5,7 @@ import { dict, getLang } from "@/lib/i18n";
 import { cdict } from "@/lib/contact-i18n";
 import { vdict } from "@/lib/vehicle-i18n";
 import PushButton from "../PushButton";
-import LiveUpdates from "../LiveUpdates";
+import TestAlarm from "../TestAlarm";
 import Icon from "../Icon";
 export default async function Dashboard() {
   const user = await requireUser();
@@ -13,7 +13,6 @@ export default async function Dashboard() {
   const c = await cdict();
   const v = await vdict();
   const unread = await db.conversation.count({ where: { unread: true, vehicle: { userId: user.id } } });
-  const received = await db.message.count({ where: { fromOwner: false, conversation: { vehicle: { userId: user.id } } } });
   const list = await db.vehicle.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" } });
   const pt = (await getLang()) === "pt";
   return (
@@ -35,7 +34,7 @@ export default async function Dashboard() {
       ))}
       <Link href="/vehicles/new" className="btn">+ {v.add}</Link>
       <PushButton pt={pt} />
-      <LiveUpdates count={received} pt={pt} />
+      <TestAlarm pt={pt} />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { tidyChats } from "@/lib/tidy";
 import { cdict } from "@/lib/contact-i18n";
+import AutoRefresh from "../AutoRefresh";
 export default async function Inbox() {
   const user = await requireUser();
   const t = await cdict();

@@ -11,6 +11,10 @@ const paths = {
   alert: "M12 3l10 18H2zM12 10v5M12 18h.01",
   dots: "M5 12h.01M12 12h.01M19 12h.01",
   phone: "M5 3h4l2 5-3 2c1 3 3 5 6 6l2-3 5 2v4c0 1-1 2-2 2C10 21 3 14 3 5c0-1 1-2 2-2z",
+  mail: "M3 6h18v12H3zM3 7l9 7 9-7",
+  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z",
+  eyeOff: "M3 3l18 18M10 5c7-1 12 7 12 7a18 18 0 01-3 4M6 7c-3 2-4 5-4 5s4 7 10 7a10 10 0 004-1",
+  check: "M5 12l5 5L20 7",
   download: "M12 3v12M7 10l5 5 5-5M4 21h16",
 };
 export type IconName = keyof typeof paths;

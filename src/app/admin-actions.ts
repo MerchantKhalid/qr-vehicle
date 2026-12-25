@@ -23,7 +23,7 @@ export async function suspend(id: string, on: boolean) {
 }
 export async function adminQr(id: string, on: boolean) {
   await admin();
-  await db.vehicle.updateMany({ where: { id, ...(on ? { user: { suspendedAt: null } } : {}) }, data: { qrActive: on } });
+  await db.vehicle.updateMany({ where: { id, ...(on ? { user: { suspendedAt: null } } : {}) }, data: { qrActive: on, adminDisabled: !on } });
   revalidatePath("/admin");
 }
 export async function resolve(id: string) {

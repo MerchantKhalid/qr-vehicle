@@ -11,6 +11,11 @@ let last = 0;
 export async function tidyChats(force = false) {
   if (!force && Date.now() - last < 60_000) return;
   last = Date.now();
+  // Remove expired sign-in data.
+  const expired = new Date();
+  await db.session.deleteMany({ where: { expiresAt: { lt: expired } } });
+  await db.token.deleteMany({ where: { expiresAt: { lt: expired } } });
+  await db.rateLimit.deleteMany({ where: { resetAt: { lt: expired } } });
   // Raw SQL leaves updatedAt alone, so the inbox order does not change.
   await db.$executeRaw`UPDATE "Conversation" SET "closedAt" = "updatedAt" + interval '24 hours'
     WHERE "closedAt" IS NULL AND "updatedAt" < ${new Date(Date.now() - DAY)}`;

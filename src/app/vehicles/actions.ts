@@ -35,7 +35,7 @@ export async function deleteVehicle(id: string, f: FormData) {
 }
 export async function setQrActive(id: string, active: boolean) {
   const user = await requireUser();
-  await db.vehicle.updateMany({ where: { id, userId: user.id }, data: { qrActive: active } });
+  await db.vehicle.updateMany({ where: { id, userId: user.id, adminDisabled: false }, data: { qrActive: active } });
   revalidatePath(`/vehicles/${id}`);
 }
 export async function setShowModel(id: string, show: boolean) {

@@ -1,4 +1,4 @@
-export async function sendMail(to: string, subject: string, text: string) {
+export async function sendMail(to: string, subject: string, text: string, html?: string) {
   const key = process.env.BREVO_API_KEY;
   if (!key) {
     if (process.env.VERCEL_ENV === "production") throw new Error("BREVO_API_KEY is missing");
@@ -12,7 +12,7 @@ export async function sendMail(to: string, subject: string, text: string) {
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": key, "Content-Type": "application/json" },
-    body: JSON.stringify({ sender, to: [{ email: to }], subject, textContent: text }),
+    body: JSON.stringify({ sender, to: [{ email: to }], subject, textContent: text, htmlContent: html }),
   });
   if (!res.ok) throw new Error(`Email failed: ${res.status} ${await res.text()}`);
 }

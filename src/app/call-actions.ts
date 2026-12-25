@@ -53,6 +53,8 @@ export async function savePhone(_: CallState, f: FormData): Promise<CallState> {
   const phone = mobile(f.get("phone"));
   if (!phone) return { msg: "badPhone" };
   if (!(await ok(`phone:${user.id}`, 5)) || !(await ok(`phone:num:${sha(phone)}`, 3))) return { msg: "limited" };
+  // A daily ceiling for the whole site, because every code is a paid call. Kept apart from real contact calls.
+  if (!(await ok("verify:all", 30, 86400))) return { msg: "limited" };
   const code = String(randomInt(100000, 1000000));
   await db.token.deleteMany({ where: { userId: user.id, type: "phone" } });
   await db.token.create({ data: { id: sha(`${user.id}:${phone}:${code}`), userId: user.id, type: "phone", expiresAt: new Date(Date.now() + 6e5) } });

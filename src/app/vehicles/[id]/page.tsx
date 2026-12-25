@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { vdict } from "@/lib/vehicle-i18n";
 import VehicleForm from "../VehicleForm";
+import { getLang } from "@/lib/i18n";
 import { cdict } from "@/lib/contact-i18n";
 import { pause, pauseFor, setCalls, setMessages, unblockAll } from "../../contact-actions";
 import Icon from "../../Icon";
@@ -35,8 +36,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <div className="card">
         <form action={setQrActive.bind(null, v.id, !v.qrActive)} className="row">
           <span className="grow">{v.qrActive ? t.qrOn : t.qrOff}</span>
-          <button role="switch" aria-checked={v.qrActive} aria-label={v.qrActive ? t.turnOff : t.turnOn} className="switch" />
+          <button disabled={v.adminDisabled} role="switch" aria-checked={v.qrActive} aria-label={v.qrActive ? t.turnOff : t.turnOn} className="switch" />
         </form>
+        {v.adminDisabled && <p className="error">{(await getLang()) === "pt" ? "Um administrador desativou este código QR." : "An administrator switched off this QR code."}</p>}
       </div>
       <details className="card fold">
         <summary>{c.contact}<span className="muted">{paused ? `${c.pausedUntil} ${paused.toLocaleString("pt-PT", { timeZone: "Europe/Lisbon", dateStyle: "short", timeStyle: "short" })}` : c.contactHint}</span></summary>

@@ -36,7 +36,7 @@ export async function register(_: State, f: FormData): Promise<State> {
     const u = await db.user.upsert({ where: { email: p.data.email }, create: { email: p.data.email, passwordHash }, update: { passwordHash } });
     await mailLink(u.id, u.email, "verify");
   }
-  return { msg: "checkMail" };
+  redirect("/login");
 }
 export async function login(_: State, f: FormData): Promise<State> {
   const e = email.safeParse(f.get("email"));

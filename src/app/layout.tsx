@@ -7,6 +7,7 @@ import { getUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { setLang } from "./actions";
 import Nav, { type Link } from "./Nav";
+import LegalFooter from "./LegalFooter";
 import OwnerAlarm from "./OwnerAlarm";
 export const metadata = { title: "QR Vehicle Contact", referrer: "no-referrer" as const };
 export default async function Layout({ children }: { children: React.ReactNode }) {
@@ -48,6 +49,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
           <Nav links={links} tabs={Boolean(user)} />
         </header>
         <main>{children}</main>
+        <LegalFooter pt={lang === "pt"} />
         {user && <OwnerAlarm alert={alert} pt={lang === "pt"} />}
       </body>
     </html>
